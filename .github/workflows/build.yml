@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
+          - os: macos-13
             name: macOS
           - os: windows-2022
             name: Windows
