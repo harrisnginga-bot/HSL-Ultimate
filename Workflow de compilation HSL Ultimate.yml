@@ -1,0 +1,46 @@
+name: Build HSL Ultimate (Mac + Windows)
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-14
+            name: macOS
+          - os: windows-2022
+            name: Windows
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Package macOS
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p package
+          find build -name "*.vst3" -o -name "*.component" | while read f; do cp -R "$f" package/; done
+          tar -czf HSL-Ultimate-macOS.tar.gz -C package .
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force package | Out-Null
+          Get-ChildItem -Recurse build -Directory -Filter "*.vst3" | ForEach-Object { Copy-Item -Recurse $_.FullName package/ }
+          Compress-Archive -Path package/* -DestinationPath HSL-Ultimate-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HSL-Ultimate-${{ matrix.name }}
+          path: |
+            HSL-Ultimate-macOS.tar.gz
+            HSL-Ultimate-Windows.zip
+          if-no-files-found: ignore
