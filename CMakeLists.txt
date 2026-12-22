@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.22)
+project(HSLUltimate VERSION 1.0.0 LANGUAGES C CXX)
+# Superbuild du bundle HSL Ultimate : chaque plugin garde son CMakeLists.
+add_subdirectory(tapebrake)
+add_subdirectory(voz)
+add_subdirectory(densidad)
+add_subdirectory(brigada)
+add_subdirectory(tubo)
+add_subdirectory(eljefe)
+add_subdirectory(resorte)
+add_subdirectory(azul)
