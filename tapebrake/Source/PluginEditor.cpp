@@ -1,149 +1,37 @@
 #include "PluginEditor.h"
 
-namespace ColoursTB
+// Tape Brake -- interface moderne et intuitive (exception du bundle,
+// pas d'original hardware), finition 3D HSL : vinyle realiste avec
+// reflets tournants et reflet fixe, gros bouton STOP, knobs cylindriques.
+
+namespace
 {
-    static const juce::Colour backgroundTop    { 0xff1a1d27 };
-    static const juce::Colour backgroundBottom { 0xff0e1016 };
-    static const juce::Colour panel            { 0xff1e212b };
-    static const juce::Colour panelEdge        { 0xff2c303f };
-    static const juce::Colour accent           { 0xffff5a3c };  // orange "record"
-    static const juce::Colour accentDark       { 0xffc93a22 };
-    static const juce::Colour accent2          { 0xff2dd4bf };  // turquoise
-    static const juce::Colour text             { 0xfff2f3f7 };
-    static const juce::Colour muted            { 0xff9aa1b5 };
-}
+    const juce::Colour bgTop    { 0xff1d2029 };
+    const juce::Colour bgBottom { 0xff0d0f14 };
+    const juce::Colour panelIn  { 0xff1e212b };
+    const juce::Colour edge     { 0xff333949 };
+    const juce::Colour accent   { 0xffff5a3c };  // record orange
+    const juce::Colour accentDk { 0xffc93a22 };
+    const juce::Colour turq     { 0xff2dd4bf };
+    const juce::Colour ink      { 0xfff2f3f7 };
+    const juce::Colour muted    { 0xff9aa1b5 };
 
-// ---------------------------------------------------------- LookAndFeel
-TapeBrakeLookAndFeel::TapeBrakeLookAndFeel()
-{
-    setColour (juce::Slider::textBoxTextColourId, ColoursTB::muted);
-    setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
-    setColour (juce::Label::textColourId, ColoursTB::text);
-    setColour (juce::ComboBox::backgroundColourId, ColoursTB::panel);
-    setColour (juce::ComboBox::textColourId, ColoursTB::text);
-    setColour (juce::ComboBox::outlineColourId, ColoursTB::panelEdge);
-    setColour (juce::ComboBox::arrowColourId, ColoursTB::muted);
-    setColour (juce::PopupMenu::backgroundColourId, ColoursTB::panel);
-    setColour (juce::PopupMenu::textColourId, ColoursTB::text);
-    setColour (juce::PopupMenu::highlightedBackgroundColourId, ColoursTB::accent);
-}
-
-void TapeBrakeLookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y,
-                                             int width, int height,
-                                             float sliderPosProportional,
-                                             float rotaryStartAngle,
-                                             float rotaryEndAngle,
-                                             juce::Slider&)
-{
-    const auto bounds = juce::Rectangle<float> (static_cast<float> (x),
-                                                static_cast<float> (y),
-                                                static_cast<float> (width),
-                                                static_cast<float> (height))
-                            .reduced (6.0f);
-    const float diameter = juce::jmin (bounds.getWidth(), bounds.getHeight());
-    const auto centre = bounds.getCentre();
-    const float radius = diameter * 0.5f;
-    const float arcRadius = radius - 3.0f;
-    const float angle = rotaryStartAngle
-                      + sliderPosProportional * (rotaryEndAngle - rotaryStartAngle);
-
-    // Arc de fond
-    juce::Path backgroundArc;
-    backgroundArc.addCentredArc (centre.x, centre.y, arcRadius, arcRadius, 0.0f,
-                                 rotaryStartAngle, rotaryEndAngle, true);
-    g.setColour (ColoursTB::panelEdge);
-    g.strokePath (backgroundArc, juce::PathStrokeType (3.5f,
-                  juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
-
-    // Arc de valeur
-    if (sliderPosProportional > 0.001f)
+    hsl::Palette tapePalette()
     {
-        juce::Path valueArc;
-        valueArc.addCentredArc (centre.x, centre.y, arcRadius, arcRadius, 0.0f,
-                                rotaryStartAngle, angle, true);
-        juce::ColourGradient gradient (ColoursTB::accent2, centre.x - radius,
-                                       centre.y + radius, ColoursTB::accent,
-                                       centre.x + radius, centre.y - radius, false);
-        g.setGradientFill (gradient);
-        g.strokePath (valueArc, juce::PathStrokeType (3.5f,
-                      juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        hsl::Palette p;
+        p.panelTop = juce::Colour (0xff262a38);
+        p.panelBottom = juce::Colour (0xff14161d);
+        p.well = juce::Colour (0xff0b0d12);
+        p.text = ink;          p.muted = muted;
+        p.accent = accent;     p.accent2 = turq;
+        p.knobTop = juce::Colour (0xff3d4356);
+        p.knobBottom = juce::Colour (0xff13151d);
+        p.knobEdge = juce::Colour (0xff49536e);
+        p.pointer = ink;
+        p.capTop = juce::Colour (0xff3d4356);
+        p.capBottom = juce::Colour (0xff1a1d26);
+        return p;
     }
-
-    // Corps du knob, dégradé + ombre portée
-    const float bodyRadius = radius - 10.0f;
-    auto body = juce::Rectangle<float> (bodyRadius * 2.0f, bodyRadius * 2.0f)
-                    .withCentre (centre);
-    g.setColour (juce::Colours::black.withAlpha (0.45f));
-    g.fillEllipse (body.translated (0.0f, 2.5f));
-
-    juce::ColourGradient bodyGradient (juce::Colour (0xff343947), centre.x,
-                                       centre.y - bodyRadius,
-                                       juce::Colour (0xff171a22), centre.x,
-                                       centre.y + bodyRadius, false);
-    g.setGradientFill (bodyGradient);
-    g.fillEllipse (body);
-    g.setColour (ColoursTB::panelEdge);
-    g.drawEllipse (body, 1.0f);
-
-    // Repère de position
-    const auto pointerStart = centre + juce::Point<float> (
-        std::sin (angle) * bodyRadius * 0.45f,
-        -std::cos (angle) * bodyRadius * 0.45f);
-    const auto pointerEnd = centre + juce::Point<float> (
-        std::sin (angle) * bodyRadius * 0.82f,
-        -std::cos (angle) * bodyRadius * 0.82f);
-    g.setColour (ColoursTB::text);
-    g.drawLine ({ pointerStart, pointerEnd }, 2.5f);
-}
-
-void TapeBrakeLookAndFeel::drawButtonBackground (juce::Graphics& g,
-                                                 juce::Button& button,
-                                                 const juce::Colour& backgroundColour,
-                                                 bool shouldDrawButtonAsHighlighted,
-                                                 bool shouldDrawButtonAsDown)
-{
-    auto bounds = button.getLocalBounds().toFloat().reduced (1.0f);
-    const float corner = juce::jmin (10.0f, bounds.getHeight() * 0.28f);
-
-    auto colour = backgroundColour;
-    if (shouldDrawButtonAsDown)
-        colour = colour.darker (0.25f);
-    else if (shouldDrawButtonAsHighlighted)
-        colour = colour.brighter (0.12f);
-
-    // Ombre + dégradé vertical pour le relief
-    g.setColour (juce::Colours::black.withAlpha (0.4f));
-    g.fillRoundedRectangle (bounds.translated (0.0f, 2.0f), corner);
-
-    juce::ColourGradient gradient (colour.brighter (0.14f), bounds.getX(),
-                                   bounds.getY(), colour.darker (0.14f),
-                                   bounds.getX(), bounds.getBottom(), false);
-    g.setGradientFill (gradient);
-    g.fillRoundedRectangle (bounds, corner);
-
-    g.setColour (button.getToggleState() ? ColoursTB::accent.brighter (0.3f)
-                                         : ColoursTB::panelEdge);
-    g.drawRoundedRectangle (bounds, corner, 1.2f);
-}
-
-juce::Font TapeBrakeLookAndFeel::getTextButtonFont (juce::TextButton& button,
-                                                    int buttonHeight)
-{
-    const bool isStop = button.getButtonText() == "STOP"
-                     || button.getButtonText() == "START";
-    return juce::FontOptions (isStop ? 24.0f
-                                     : juce::jmin (15.0f, buttonHeight * 0.42f),
-                              juce::Font::bold);
-}
-
-juce::Font TapeBrakeLookAndFeel::getLabelFont (juce::Label& label)
-{
-    return label.getFont();
-}
-
-juce::Font TapeBrakeLookAndFeel::getComboBoxFont (juce::ComboBox&)
-{
-    return juce::FontOptions (14.0f);
 }
 
 // ---------------------------------------------------------------- VinylDisc
@@ -155,86 +43,130 @@ void VinylDisc::paint (juce::Graphics& g)
                           .withCentre (bounds.getCentre());
     const auto centre = discBounds.getCentre();
 
-    // Ombre portée
+    // platter shadow + metal rim under the record
     g.setColour (juce::Colours::black.withAlpha (0.55f));
     g.fillEllipse (discBounds.translated (0.0f, 5.0f));
+    juce::ColourGradient rim (juce::Colour (0xff4a4f5a), centre.x - diameter * 0.5f,
+                              centre.y - diameter * 0.5f,
+                              juce::Colour (0xff1c1e24), centre.x + diameter * 0.5f,
+                              centre.y + diameter * 0.5f, false);
+    g.setGradientFill (rim);
+    g.fillEllipse (discBounds.expanded (3.0f));
 
-    // Corps du disque, léger dégradé radial simulé en deux ellipses
-    g.setColour (juce::Colour (0xff0a0b0e));
-    g.fillEllipse (discBounds);
-    g.setColour (juce::Colour (0xff14161d));
-    g.fillEllipse (discBounds.reduced (diameter * 0.06f));
+    // record body: radial shading, slightly lit toward the top-left
+    auto body = discBounds.reduced (1.5f);
+    juce::ColourGradient vinylGrad (juce::Colour (0xff1e2026),
+                                    centre.x - diameter * 0.18f,
+                                    centre.y - diameter * 0.18f,
+                                    juce::Colour (0xff060708),
+                                    centre.x + diameter * 0.30f,
+                                    centre.y + diameter * 0.30f, true);
+    g.setGradientFill (vinylGrad);
+    g.fillEllipse (body);
 
-    // Sillons
-    for (float r = diameter * 0.475f; r > diameter * 0.20f; r -= diameter * 0.032f)
+    // grooves: fine concentric rings with alternating faint light
+    for (float r = diameter * 0.478f; r > diameter * 0.205f; r -= diameter * 0.0165f)
     {
-        g.setColour (juce::Colour (0x16ffffff));
-        g.drawEllipse (juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (centre),
-                       1.0f);
+        const int ringIndex = static_cast<int> ((diameter * 0.478f - r)
+                                                / (diameter * 0.0165f));
+        g.setColour (juce::Colours::white.withAlpha (ringIndex % 2 == 0 ? 0.045f : 0.018f));
+        g.drawEllipse (juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (centre), 0.8f);
+    }
+    // track separators (wider dark bands)
+    for (float r : { diameter * 0.44f, diameter * 0.365f, diameter * 0.29f })
+    {
+        g.setColour (juce::Colours::black.withAlpha (0.35f));
+        g.drawEllipse (juce::Rectangle<float> (r * 2.0f, r * 2.0f).withCentre (centre), 2.2f);
     }
 
-    // Reflets de lumière, deux arcs opposés qui tournent avec le disque
+    // rotating light play: two broad sheen arcs turning with the record
     for (int i = 0; i < 2; ++i)
     {
         const float start = static_cast<float> (angle) + i * juce::MathConstants<float>::pi;
         juce::Path sheen;
         sheen.addCentredArc (centre.x, centre.y, diameter * 0.40f,
-                             diameter * 0.40f, 0.0f, start, start + 0.9f, true);
-        g.setColour (juce::Colours::white.withAlpha (0.10f));
-        g.strokePath (sheen, juce::PathStrokeType (diameter * 0.07f,
+                             diameter * 0.40f, 0.0f, start, start + 0.85f, true);
+        g.setColour (juce::Colours::white.withAlpha (0.09f));
+        g.strokePath (sheen, juce::PathStrokeType (diameter * 0.075f,
                       juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
     }
+    // fixed room reflection (does not rotate), clipped to the disc
+    {
+        g.saveState();
+        juce::Path clip; clip.addEllipse (body);
+        g.reduceClipRegion (clip);
+        juce::Path fixed;
+        fixed.startNewSubPath (centre.x - diameter * 0.52f, centre.y - diameter * 0.52f);
+        fixed.lineTo (centre.x - diameter * 0.05f, centre.y - diameter * 0.52f);
+        fixed.lineTo (centre.x - diameter * 0.38f, centre.y + diameter * 0.52f);
+        fixed.lineTo (centre.x - diameter * 0.52f, centre.y + diameter * 0.30f);
+        fixed.closeSubPath();
+        g.setColour (juce::Colours::white.withAlpha (0.05f));
+        g.fillPath (fixed);
+        g.restoreState();
+    }
 
-    // Étiquette centrale
+    // centre label: radial gradient, ring, texts
     const float labelD = diameter * 0.37f;
     auto labelBounds = juce::Rectangle<float> (labelD, labelD).withCentre (centre);
-    juce::ColourGradient labelGradient (
-        stopped ? ColoursTB::muted : ColoursTB::accent.brighter (0.15f),
-        centre.x, centre.y - labelD * 0.5f,
-        stopped ? ColoursTB::muted.darker (0.3f) : ColoursTB::accentDark,
-        centre.x, centre.y + labelD * 0.5f, false);
-    g.setGradientFill (labelGradient);
+    juce::ColourGradient labelGrad (stopped ? muted.brighter (0.1f)
+                                            : accent.brighter (0.18f),
+                                    centre.x - labelD * 0.2f, centre.y - labelD * 0.2f,
+                                    stopped ? muted.darker (0.35f) : accentDk,
+                                    centre.x + labelD * 0.3f, centre.y + labelD * 0.3f,
+                                    true);
+    g.setGradientFill (labelGrad);
     g.fillEllipse (labelBounds);
-    g.setColour (juce::Colours::white.withAlpha (0.35f));
+    g.setColour (juce::Colours::white.withAlpha (0.30f));
     g.drawEllipse (labelBounds, 1.0f);
+    g.setColour (juce::Colours::black.withAlpha (0.18f));
+    g.drawEllipse (labelBounds.reduced (labelD * 0.10f), 0.8f);
 
     g.setColour (juce::Colours::white);
-    g.setFont (juce::FontOptions (diameter * 0.062f, juce::Font::bold));
-    g.drawText ("TAPE", labelBounds.withY (centre.y - labelD * 0.30f)
+    g.setFont (juce::FontOptions (diameter * 0.060f, juce::Font::bold));
+    g.drawText ("VARI", labelBounds.withY (centre.y - labelD * 0.30f)
                                      .withHeight (labelD * 0.24f),
                 juce::Justification::centred);
-    g.drawText ("BRAKE", labelBounds.withY (centre.y - labelD * 0.08f)
+    g.drawText ("STOP", labelBounds.withY (centre.y - labelD * 0.08f)
                                       .withHeight (labelD * 0.24f),
                 juce::Justification::centred);
-    g.setFont (juce::FontOptions (diameter * 0.042f));
-    g.setColour (juce::Colours::white.withAlpha (0.8f));
+    g.setFont (juce::FontOptions (diameter * 0.040f));
+    g.setColour (juce::Colours::white.withAlpha (0.85f));
     g.drawText ("33 1/3", labelBounds.withY (centre.y + labelD * 0.16f)
                                        .withHeight (labelD * 0.2f),
                 juce::Justification::centred);
 
-    // Repère de rotation
+    // rotation marker dot on the label edge
     const float markerR = diameter * 0.435f;
     const auto marker = centre + juce::Point<float> (
         std::cos (static_cast<float> (angle)) * markerR,
         std::sin (static_cast<float> (angle)) * markerR);
-    g.setColour (ColoursTB::accent2);
+    g.setColour (juce::Colours::black.withAlpha (0.4f));
+    g.fillEllipse (juce::Rectangle<float> (11.0f, 11.0f)
+                       .withCentre (marker.translated (0.8f, 1.2f)));
+    g.setColour (turq);
     g.fillEllipse (juce::Rectangle<float> (10.0f, 10.0f).withCentre (marker));
-    g.setColour (juce::Colours::white.withAlpha (0.7f));
+    g.setColour (juce::Colours::white.withAlpha (0.75f));
     g.fillEllipse (juce::Rectangle<float> (4.0f, 4.0f)
                        .withCentre (marker.translated (-1.5f, -1.5f)));
 
-    // Axe central
-    g.setColour (ColoursTB::backgroundBottom);
-    g.fillEllipse (juce::Rectangle<float> (11.0f, 11.0f).withCentre (centre));
-    g.setColour (ColoursTB::muted);
-    g.drawEllipse (juce::Rectangle<float> (11.0f, 11.0f).withCentre (centre), 1.0f);
+    // spindle: metal radial gradient + centre hole
+    juce::ColourGradient spindle (juce::Colour (0xffd7dae2), centre.x - 5.0f,
+                                  centre.y - 5.0f, juce::Colour (0xff565a64),
+                                  centre.x + 5.0f, centre.y + 5.0f, true);
+    g.setGradientFill (spindle);
+    g.fillEllipse (juce::Rectangle<float> (12.0f, 12.0f).withCentre (centre));
+    g.setColour (juce::Colours::black.withAlpha (0.55f));
+    g.fillEllipse (juce::Rectangle<float> (4.5f, 4.5f).withCentre (centre));
 }
 
 // ------------------------------------------------------------------- Editor
 TapeBrakeAudioProcessorEditor::TapeBrakeAudioProcessorEditor (
     TapeBrakeAudioProcessor& p)
-    : AudioProcessorEditor (&p), processor (p)
+    : AudioProcessorEditor (&p), processor (p), lookAndFeel (tapePalette())
 {
+    lookAndFeel.heroTexts.addArray ({ "STOP", "START" });
+    lookAndFeel.heroFontPx = 25.0f;
     setLookAndFeel (&lookAndFeel);
     setSize (700, 450);
     setResizable (true, true);
@@ -243,17 +175,17 @@ TapeBrakeAudioProcessorEditor::TapeBrakeAudioProcessorEditor (
     addAndMakeVisible (disc);
 
     stopButton.setClickingTogglesState (true);
-    stopButton.setColour (juce::TextButton::buttonColourId, ColoursTB::panel);
-    stopButton.setColour (juce::TextButton::buttonOnColourId, ColoursTB::accent);
-    stopButton.setColour (juce::TextButton::textColourOffId, ColoursTB::text);
+    stopButton.setColour (juce::TextButton::buttonColourId, panelIn);
+    stopButton.setColour (juce::TextButton::buttonOnColourId, accent);
+    stopButton.setColour (juce::TextButton::textColourOffId, ink);
     stopButton.setColour (juce::TextButton::textColourOnId, juce::Colours::white);
     addAndMakeVisible (stopButton);
     stopAttachment = std::make_unique<
         juce::AudioProcessorValueTreeState::ButtonAttachment> (
         processor.apvts, "stop", stopButton);
 
-    resyncButton.setColour (juce::TextButton::buttonColourId, ColoursTB::panel);
-    resyncButton.setColour (juce::TextButton::textColourOffId, ColoursTB::text);
+    resyncButton.setColour (juce::TextButton::buttonColourId, panelIn);
+    resyncButton.setColour (juce::TextButton::textColourOffId, ink);
     resyncButton.onClick = [this]
     {
         if (auto* param = dynamic_cast<juce::AudioParameterBool*> (
@@ -270,31 +202,31 @@ TapeBrakeAudioProcessorEditor::TapeBrakeAudioProcessorEditor (
     };
     addAndMakeVisible (resyncButton);
 
-    resyncLabel.setText ("Après redémarrage", juce::dontSendNotification);
-    resyncLabel.setColour (juce::Label::textColourId, ColoursTB::muted);
+    resyncLabel.setText ("Apr\xc3\xa8s red\xc3\xa9marrage", juce::dontSendNotification);
+    resyncLabel.setColour (juce::Label::textColourId, muted);
     resyncLabel.setFont (juce::FontOptions (13.0f));
     resyncLabel.setJustificationType (juce::Justification::centredLeft);
     addAndMakeVisible (resyncLabel);
 
     resyncBox.addItemList ({ "Crossfade direct", "Rattrapage pitch-up",
-                             "Rester décalé" }, 1);
+                             "Rester d\xc3\xa9" "cal\xc3\xa9" }, 1);
     addAndMakeVisible (resyncBox);
     resyncAttachment = std::make_unique<
         juce::AudioProcessorValueTreeState::ComboBoxAttachment> (
         processor.apvts, "resync", resyncBox);
 
-    speedReadout.setColour (juce::Label::textColourId, ColoursTB::accent2);
+    speedReadout.setColour (juce::Label::textColourId, turq);
     speedReadout.setJustificationType (juce::Justification::centred);
     speedReadout.setFont (juce::FontOptions (30.0f, juce::Font::bold));
     addAndMakeVisible (speedReadout);
 
-    statusLabel.setColour (juce::Label::textColourId, ColoursTB::muted);
+    statusLabel.setColour (juce::Label::textColourId, muted);
     statusLabel.setJustificationType (juce::Justification::centred);
     statusLabel.setFont (juce::FontOptions (12.0f, juce::Font::bold));
     addAndMakeVisible (statusLabel);
 
     initKnob (stopTimeKnob,  "stopTime",  "Freinage",     " s");
-    initKnob (startTimeKnob, "startTime", "Redémarrage",  " s");
+    initKnob (startTimeKnob, "startTime", "Red\xc3\xa9marrage", " s");
     initKnob (curveKnob,     "curve",     "Courbe",       "");
     initKnob (speedKnob,     "speed",     "Vitesse",      " %");
     initKnob (darkenKnob,    "darken",    "Sombre",       " %");
@@ -304,15 +236,15 @@ TapeBrakeAudioProcessorEditor::TapeBrakeAudioProcessorEditor (
     auto setupPreset = [this] (juce::TextButton& b, float stop, float start,
                                float curve, float darken)
     {
-        b.setColour (juce::TextButton::buttonColourId, ColoursTB::panel);
-        b.setColour (juce::TextButton::textColourOffId, ColoursTB::text);
+        b.setColour (juce::TextButton::buttonColourId, panelIn);
+        b.setColour (juce::TextButton::textColourOffId, ink);
         b.onClick = [this, stop, start, curve, darken]
         {
             applyPreset (stop, start, curve, darken);
         };
         addAndMakeVisible (b);
     };
-    setupPreset (presetVinyl,   0.7f, 0.7f,  0.3f, 50.0f);
+    setupPreset (presetVinyl,   0.8f, 0.8f, -0.67f, 30.0f);  // Vari-Fi
     setupPreset (presetTape,    2.5f, 2.0f,  0.7f, 80.0f);
     setupPreset (presetScratch, 0.18f, 0.25f, -0.4f, 30.0f);
     setupPreset (presetPower,   4.0f, 3.0f,  1.0f, 100.0f);
@@ -331,14 +263,14 @@ void TapeBrakeAudioProcessorEditor::initKnob (Knob& knob, const char* paramID,
                                               const juce::String& suffix)
 {
     knob.slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    knob.slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 72, 18);
+    knob.slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 76, 19);
     knob.slider.setTextValueSuffix (suffix);
     addAndMakeVisible (knob.slider);
 
     knob.label.setText (name, juce::dontSendNotification);
-    knob.label.setColour (juce::Label::textColourId, ColoursTB::text);
+    knob.label.setColour (juce::Label::textColourId, ink);
     knob.label.setJustificationType (juce::Justification::centred);
-    knob.label.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+    knob.label.setFont (juce::FontOptions (12.5f, juce::Font::bold));
     addAndMakeVisible (knob.label);
 
     knob.attachment = std::make_unique<
@@ -378,12 +310,11 @@ void TapeBrakeAudioProcessorEditor::timerCallback()
     speedReadout.setText (juce::String (juce::roundToInt (rate * 100.0)) + " %",
                           juce::dontSendNotification);
     speedReadout.setColour (juce::Label::textColourId,
-                            stopped ? ColoursTB::muted
-                                    : (rate > 1.02 ? ColoursTB::accent
-                                                   : ColoursTB::accent2));
+                            stopped ? muted
+                                    : (rate > 1.02 ? accent : turq));
 
     const bool stopEngaged = stopButton.getToggleState();
-    statusLabel.setText (stopped ? "ARRÊTÉ"
+    statusLabel.setText (stopped ? "ARR\xc3\x8aT\xc3\x89"
                                  : (stopEngaged ? "FREINAGE..."
                                                 : (rate > 1.02 ? "RATTRAPAGE"
                                                                : "EN MARCHE")),
@@ -393,47 +324,35 @@ void TapeBrakeAudioProcessorEditor::timerCallback()
 
 void TapeBrakeAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    // Fond dégradé vertical
-    juce::ColourGradient background (ColoursTB::backgroundTop, 0.0f, 0.0f,
-                                     ColoursTB::backgroundBottom, 0.0f,
+    juce::ColourGradient background (bgTop, 0.0f, 0.0f, bgBottom, 0.0f,
                                      static_cast<float> (getHeight()), false);
     g.setGradientFill (background);
     g.fillAll();
+    hsl::drawPanelScrews (g, getLocalBounds().toFloat().reduced (2.0f), 14.0f);
 
-    // Panneaux
     auto drawPanel = [&g] (juce::Rectangle<int> area)
     {
-        if (area.isEmpty())
-            return;
-        auto bounds = area.toFloat();
-        g.setColour (juce::Colours::black.withAlpha (0.35f));
-        g.fillRoundedRectangle (bounds.translated (0.0f, 3.0f), 14.0f);
-        g.setColour (ColoursTB::panel.withAlpha (0.72f));
-        g.fillRoundedRectangle (bounds, 14.0f);
-        g.setColour (ColoursTB::panelEdge);
-        g.drawRoundedRectangle (bounds, 14.0f, 1.0f);
+        if (! area.isEmpty())
+            hsl::paintPanel (g, area.toFloat(), panelIn.brighter (0.05f),
+                             panelIn.darker (0.12f), 14.0f);
     };
     drawPanel (discPanelBounds);
     drawPanel (controlPanelBounds);
     drawPanel (presetPanelBounds);
     drawPanel (knobPanelBounds);
+    juce::ignoreUnused (edge);
 
-    // Titre + filet accent
-    g.setColour (ColoursTB::accent);
-    g.fillRoundedRectangle (24.0f, 22.0f, 5.0f, 44.0f, 2.5f);
-
-    g.setColour (ColoursTB::text);
-    g.setFont (juce::FontOptions (32.0f, juce::Font::bold));
-    g.drawText ("TAPE BRAKE", 40, 14, 360, 40, juce::Justification::centredLeft);
-
-    g.setColour (ColoursTB::muted);
-    g.setFont (juce::FontOptions (14.0f));
-    g.drawText ("Record stop / start — automatise STOP dans Ableton",
-                40, 52, 480, 22, juce::Justification::centredLeft);
-
-    g.setColour (ColoursTB::muted.withAlpha (0.7f));
+    g.setColour (accent);
+    g.fillRoundedRectangle (26.0f, 20.0f, 5.0f, 42.0f, 2.5f);
+    hsl::drawEngravedText (g, "VARI-STOP", { 42, 12, 380, 40 },
+                           juce::FontOptions (31.0f, juce::Font::bold), ink,
+                           juce::Justification::centredLeft);
+    hsl::drawEngravedText (g, "Slow Down / Speed Up \xe2\x80\x94 style Vari-Fi, automatise STOP dans Ableton",
+                           { 42, 50, 520, 22 }, juce::FontOptions (13.5f), muted,
+                           juce::Justification::centredLeft);
+    g.setColour (muted.withAlpha (0.75f));
     g.setFont (juce::FontOptions (11.0f));
-    g.drawText ("v1.0", getWidth() - 64, 20, 44, 18,
+    g.drawText ("v1.0", getWidth() - 66, 18, 44, 18,
                 juce::Justification::centredRight);
 }
 
@@ -442,8 +361,8 @@ void TapeBrakeAudioProcessorEditor::resized()
     auto area = getLocalBounds().reduced (18);
     headerBounds = area.removeFromTop (62);
 
-    auto topRow = area.removeFromTop (196);
-    discPanelBounds = topRow.removeFromLeft (224);
+    auto topRow = area.removeFromTop (198);
+    discPanelBounds = topRow.removeFromLeft (228);
     disc.setBounds (discPanelBounds.reduced (8));
     topRow.removeFromLeft (12);
 

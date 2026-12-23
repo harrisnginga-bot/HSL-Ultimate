@@ -1,17 +1,11 @@
 #pragma once
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
+#include "HSLKit.h"
 
-class VozLookAndFeel final : public juce::LookAndFeel_V4
-{
-public:
-    VozLookAndFeel();
-    void drawRotarySlider (juce::Graphics&, int, int, int, int, float, float, float, juce::Slider&) override;
-    void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&, bool, bool) override;
-    juce::Font getTextButtonFont (juce::TextButton&, int) override;
-    juce::Font getLabelFont (juce::Label&) override;
-    juce::Font getComboBoxFont (juce::ComboBox&) override;
-};
+// VOZ editor: black / orange 500-series rack face, faithful to the
+// Little Labs Voice Of God hardware (big Amplitude knob, centre selector,
+// Flat switch), drawn with the shared HSL 3D kit.
 
 class ResponseCurve final : public juce::Component
 {
@@ -50,7 +44,7 @@ private:
     void applyPreset (float amp, float freq, int center);
 
     VozAudioProcessor& processor;
-    VozLookAndFeel lookAndFeel;
+    hsl::LookAndFeel lookAndFeel;
     ResponseCurve curve;
     juce::Label hzReadout;
     Knob amplitudeKnob, frequencyKnob, mixKnob, outputKnob;

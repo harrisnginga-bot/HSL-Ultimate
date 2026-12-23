@@ -38,7 +38,7 @@ juce_add_plugin(Tubo
     PLUGIN_MANUFACTURER_CODE Leon
     PLUGIN_CODE             Tubo
     FORMATS                 ${TAPEBRAKE_FORMATS}
-    PRODUCT_NAME            "TUBO"
+    PRODUCT_NAME            "Tubo VoxBox"
     IS_SYNTH                FALSE
     NEEDS_MIDI_INPUT        FALSE
     NEEDS_MIDI_OUTPUT       FALSE

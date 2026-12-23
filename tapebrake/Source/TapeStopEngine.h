@@ -35,7 +35,9 @@ struct Parameters
     bool       stopEngaged = false;  // true = freinage / arrêté
     double     stopTimeSec  = 0.8;   // durée du freinage
     double     startTimeSec = 0.8;   // durée du redémarrage
-    double     curve        = 0.0;   // -1..+1, forme de la rampe
+    double     curve        = -0.67; // -1..+1, forme de la rampe.
+                                     // -0,67 = exposant 0,5 = rampe Vari-Fi
+                                     // (voir test 8 et DOC_OFFICIELLE_VOIX)
     double     speed        = 1.0;   // vari-speed manuel (0..2), hors stop
     ResyncMode resyncMode   = ResyncMode::crossfade; // retour sur la grille
     double     darken       = 0.6;   // 0..1, assombrissement quand ça ralentit
@@ -234,7 +236,13 @@ private:
                 }
                 else
                 {
-                    const double shape = 1.0 - std::pow (1.0 - rampPhase, k);
+                    // Speed Up facon Vari-Fi : miroir temporel exact du
+                    // Slow Down (rate = phase^k), pas un ease-out generique.
+                    // Avec k = 0,5, la vitesse moyenne sur la rampe vaut
+                    // 2/3 dans les deux sens : c'est la signature des modes
+                    // Fit To / Extend de Vari-Fi (source consommee = 2/3
+                    // de la duree rendue, clip Extend = 150 %).
+                    const double shape = std::pow (rampPhase, k);
                     rate = rampFromRate + (rampToRate - rampFromRate) * shape;
                 }
                 break;

@@ -2,31 +2,15 @@
 
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
+#include "HSLKit.h"
 
-// Look maison : knobs rotatifs avec arc de valeur, boutons arrondis,
-// typographie nette. Inspiré des plugins de transition type HalfTime /
-// Kilohearts Tape Stop : un gros contrôle central, le reste en soutien.
-class TapeBrakeLookAndFeel final : public juce::LookAndFeel_V4
-{
-public:
-    TapeBrakeLookAndFeel();
+// Tape Brake editor: the exception of the bundle -- no hardware original.
+// Modern, intuitive dark interface (explicit request), finished with the
+// shared HSL 3D kit: realistic vinyl with light play, big STOP button,
+// cylindrical knobs with a turquoise-to-orange value arc.
 
-    void drawRotarySlider (juce::Graphics& g, int x, int y, int width, int height,
-                           float sliderPosProportional, float rotaryStartAngle,
-                           float rotaryEndAngle, juce::Slider& slider) override;
-
-    void drawButtonBackground (juce::Graphics& g, juce::Button& button,
-                               const juce::Colour& backgroundColour,
-                               bool shouldDrawButtonAsHighlighted,
-                               bool shouldDrawButtonAsDown) override;
-
-    juce::Font getTextButtonFont (juce::TextButton&, int buttonHeight) override;
-    juce::Font getLabelFont (juce::Label& label) override;
-    juce::Font getComboBoxFont (juce::ComboBox& box) override;
-};
-
-// Disque vinyle animé : il tourne à la vitesse réelle du moteur,
-// ralentit pendant le freinage et se fige à l'arrêt.
+// Animated vinyl disc: spins at the engine's real rate, slows down while
+// braking and freezes at a stop.
 class VinylDisc final : public juce::Component
 {
 public:
@@ -67,7 +51,7 @@ private:
                    const juce::String& suffix);
 
     TapeBrakeAudioProcessor& processor;
-    TapeBrakeLookAndFeel lookAndFeel;
+    hsl::LookAndFeel lookAndFeel;
 
     VinylDisc disc;
     juce::TextButton stopButton { "STOP" };
@@ -80,7 +64,7 @@ private:
     Knob stopTimeKnob, startTimeKnob, curveKnob, speedKnob,
          darkenKnob, mixKnob, outputKnob;
 
-    juce::TextButton presetVinyl  { "Vinyl" };
+    juce::TextButton presetVinyl  { "Vari-Fi" };
     juce::TextButton presetTape   { "Tape long" };
     juce::TextButton presetScratch{ "Scratch" };
     juce::TextButton presetPower  { "Power down" };
@@ -88,7 +72,7 @@ private:
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment> stopAttachment;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> resyncAttachment;
 
-    // Zones de panneaux dessinées dans paint(), calculées dans resized().
+    // Panel zones drawn in paint(), computed in resized().
     juce::Rectangle<int> headerBounds;
     juce::Rectangle<int> discPanelBounds;
     juce::Rectangle<int> controlPanelBounds;

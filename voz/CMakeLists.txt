@@ -38,7 +38,7 @@ juce_add_plugin(Voz
     PLUGIN_MANUFACTURER_CODE Leon
     PLUGIN_CODE             Voz1
     FORMATS                 ${TAPEBRAKE_FORMATS}
-    PRODUCT_NAME            "VOZ"
+    PRODUCT_NAME            "VOG Voice Of God"
     IS_SYNTH                FALSE
     NEEDS_MIDI_INPUT        FALSE
     NEEDS_MIDI_OUTPUT       FALSE

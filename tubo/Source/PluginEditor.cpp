@@ -1,28 +1,56 @@
 #include "PluginEditor.h"
 
-// Interface fidèle Manley : face violette, VU, gain par pas, low cut, pad.
-namespace ColoursT
+// TUBO -- face violette Manley, VU creme, gain par pas 40-60 dB,
+// low cut et pad en switchs. Rendu 3D HSL (metal brosse violet).
+
+namespace
 {
-    const juce::Colour body    { 0xff4b2e63 };
-    const juce::Colour bodyTop { 0xff5d3a78 };
-    const juce::Colour panel   { 0xff3a234d };
-    const juce::Colour text    { 0xfff4eef9 };
-    const juce::Colour muted   { 0xffcbb8dd };
-    const juce::Colour accent  { 0xffffb347 };
-    const juce::Colour vu      { 0xfff7e8c3 };
+    const juce::Colour violetTop { 0xff65407f };
+    const juce::Colour violet    { 0xff452a5e };
+    const juce::Colour plate     { 0xff33204a };
+    const juce::Colour ink       { 0xfff7f1fc };
+    const juce::Colour muted     { 0xffd6c2e6 };
+    const juce::Colour amber     { 0xffffb347 };
+    const juce::Colour lilac     { 0xffcf9fff };
+
+    hsl::Palette tuboPalette()
+    {
+        hsl::Palette p;
+        p.panelTop = violetTop; p.panelBottom = violet;
+        p.well = juce::Colour (0xff241335);
+        p.text = ink;           p.muted = muted;
+        p.accent = amber;       p.accent2 = lilac;
+        p.knobTop = juce::Colour (0xff33333a);
+        p.knobBottom = juce::Colour (0xff0d0d10);
+        p.knobEdge = juce::Colour (0xff1b1b20);
+        p.pointer = juce::Colour (0xfff7e8c3);
+        p.capTop = juce::Colour (0xff33333a);
+        p.capBottom = juce::Colour (0xff17171b);
+        return p;
+    }
 }
 
 TuboAudioProcessorEditor::TuboAudioProcessorEditor (TuboAudioProcessor& p)
-    : AudioProcessorEditor (&p), processor (p)
+    : AudioProcessorEditor (&p), processor (p), lookAndFeel (tuboPalette())
 {
+    setLookAndFeel (&lookAndFeel);
     setSize (700, 470);
     setResizable (true, true);
     setResizeLimits (620, 420, 1000, 660);
-    initKnob (inputKnob,  "input",  "Input",  "");
-    initKnob (warmthKnob, "warmth", "Warmth", " %");
-    initKnob (xfmrKnob,   "xfmr",   "Transfos", " %");
-    initKnob (mixKnob,    "mix",    "Mix",    " %");
-    initKnob (outputKnob, "output", "Output", " dB");
+
+    vuMeter.setMode (hsl::VUMeter::Mode::level);
+    vuMeter.setLevelRange (-20.0f, 3.0f);
+    vuMeter.setValueDb (-20.0f);   // no level tap in the processor: needle at rest
+    vuMeter.setTitle ("VU");
+    vuMeter.setScaleLabels ({ { 0.0f, "-20" }, { 0.435f, "-10" }, { 0.652f, "-5" },
+                              { 0.87f, "0" }, { 1.0f, "+3" } });
+    addAndMakeVisible (vuMeter);
+
+    initKnob (inputKnob,  "input",  "INPUT",  "");
+    initKnob (warmthKnob, "warmth", "WARMTH", " %");
+    initKnob (xfmrKnob,   "xfmr",   "TRANSFOS", " %");
+    initKnob (mixKnob,    "mix",    "MIX",    " %");
+    initKnob (outputKnob, "output", "OUTPUT", " dB");
 
     const char* gainNames[] = { "40", "45", "50", "55", "60" };
     for (int i = 0; i < 5; ++i)
@@ -31,9 +59,9 @@ TuboAudioProcessorEditor::TuboAudioProcessorEditor (TuboAudioProcessor& p)
         b.setButtonText (gainNames[i]);
         b.setClickingTogglesState (true);
         b.setRadioGroupId (61);
-        b.setColour (juce::TextButton::buttonColourId, ColoursT::panel);
-        b.setColour (juce::TextButton::buttonOnColourId, ColoursT::accent.darker (0.25f));
-        b.setColour (juce::TextButton::textColourOffId, ColoursT::text);
+        b.setColour (juce::TextButton::buttonColourId, plate);
+        b.setColour (juce::TextButton::buttonOnColourId, amber.darker (0.3f));
+        b.setColour (juce::TextButton::textColourOffId, ink);
         b.setColour (juce::TextButton::textColourOnId, juce::Colours::white);
         b.onClick = [this, i]
         {
@@ -50,9 +78,9 @@ TuboAudioProcessorEditor::TuboAudioProcessorEditor (TuboAudioProcessor& p)
         b.setButtonText (cutNames[i]);
         b.setClickingTogglesState (true);
         b.setRadioGroupId (62);
-        b.setColour (juce::TextButton::buttonColourId, ColoursT::panel);
-        b.setColour (juce::TextButton::buttonOnColourId, ColoursT::accent.darker (0.25f));
-        b.setColour (juce::TextButton::textColourOffId, ColoursT::text);
+        b.setColour (juce::TextButton::buttonColourId, plate);
+        b.setColour (juce::TextButton::buttonOnColourId, amber.darker (0.3f));
+        b.setColour (juce::TextButton::textColourOffId, ink);
         b.setColour (juce::TextButton::textColourOnId, juce::Colours::white);
         b.onClick = [this, i]
         {
@@ -63,38 +91,59 @@ TuboAudioProcessorEditor::TuboAudioProcessorEditor (TuboAudioProcessor& p)
         addAndMakeVisible (b);
     }
     padButton.setClickingTogglesState (true);
-    padButton.setColour (juce::TextButton::buttonColourId, ColoursT::panel);
-    padButton.setColour (juce::TextButton::buttonOnColourId, ColoursT::accent.darker (0.25f));
-    padButton.setColour (juce::TextButton::textColourOffId, ColoursT::text);
+    padButton.setColour (juce::TextButton::buttonColourId, plate);
+    padButton.setColour (juce::TextButton::buttonOnColourId, amber.darker (0.3f));
+    padButton.setColour (juce::TextButton::textColourOffId, ink);
     padButton.setColour (juce::TextButton::textColourOnId, juce::Colours::white);
-    addAndMakeVisible (padButton);
-    // Attachment pad via bouton manuel
     padButton.onClick = [this]
     {
         if (auto* param = dynamic_cast<juce::AudioParameterBool*> (
                 processor.apvts.getParameter ("pad")))
             *param = padButton.getToggleState();
     };
+    addAndMakeVisible (padButton);
 
     auto setupPreset = [this] (juce::TextButton& b, int gain, float input,
                                float warmth)
     {
-        b.setColour (juce::TextButton::buttonColourId, ColoursT::panel);
-        b.setColour (juce::TextButton::textColourOffId, ColoursT::text);
+        b.setColour (juce::TextButton::buttonColourId, plate);
+        b.setColour (juce::TextButton::textColourOffId, ink);
         b.onClick = [this, gain, input, warmth]
         { applyPreset (gain, input, warmth); };
         addAndMakeVisible (b);
     };
-    setupPreset (presetVoice, 4, 3.0f, 70.0f);   // Warm Male Vox : 60 dB, input bas
+    setupPreset (presetVoice, 4, 3.0f, 70.0f);   // Warm Male Vox: 60 dB, low input
     setupPreset (presetClean, 0, 5.0f, 30.0f);
     setupPreset (presetDrive, 4, 8.0f, 80.0f);
     setupPreset (presetBass,  2, 5.0f, 60.0f);
 
-    rateReadout.setColour (juce::Label::textColourId, ColoursT::accent);
-    rateReadout.setJustificationType (juce::Justification::centred);
-    rateReadout.setFont (juce::FontOptions (18.0f, juce::Font::bold));
+    rateReadout.setColour (juce::Label::textColourId, amber);
+    rateReadout.setJustificationType (juce::Justification::centredLeft);
+    rateReadout.setFont (juce::FontOptions (17.0f, juce::Font::bold));
     addAndMakeVisible (rateReadout);
     startTimerHz (10);
+}
+
+TuboAudioProcessorEditor::~TuboAudioProcessorEditor()
+{
+    setLookAndFeel (nullptr);
+}
+
+void TuboAudioProcessorEditor::timerCallback()
+{
+    const int gain = static_cast<int> (
+        processor.apvts.getRawParameterValue ("gain")->load());
+    const int cut = static_cast<int> (
+        processor.apvts.getRawParameterValue ("lowCut")->load());
+    for (int i = 0; i < 5; ++i)
+        gainButtons[i].setToggleState (i == gain, juce::dontSendNotification);
+    for (int i = 0; i < 3; ++i)
+        lowCutButtons[i].setToggleState (i == cut, juce::dontSendNotification);
+    padButton.setToggleState (
+        processor.apvts.getRawParameterValue ("pad")->load() > 0.5f,
+        juce::dontSendNotification);
+    rateReadout.setText ("Gain " + juce::String (40 + gain * 5) + " dB",
+                         juce::dontSendNotification);
 }
 
 void TuboAudioProcessorEditor::initKnob (Knob& knob, const char* paramID,
@@ -102,16 +151,13 @@ void TuboAudioProcessorEditor::initKnob (Knob& knob, const char* paramID,
                                          const juce::String& suffix)
 {
     knob.slider.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    knob.slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 72, 18);
+    knob.slider.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 76, 19);
     knob.slider.setTextValueSuffix (suffix);
-    knob.slider.setColour (juce::Slider::rotarySliderFillColourId, ColoursT::accent);
-    knob.slider.setColour (juce::Slider::thumbColourId, ColoursT::text);
-    knob.slider.setColour (juce::Slider::textBoxTextColourId, ColoursT::text);
     addAndMakeVisible (knob.slider);
     knob.label.setText (name, juce::dontSendNotification);
-    knob.label.setColour (juce::Label::textColourId, ColoursT::text);
+    knob.label.setColour (juce::Label::textColourId, ink);
     knob.label.setJustificationType (juce::Justification::centred);
-    knob.label.setFont (juce::FontOptions (13.0f, juce::Font::bold));
+    knob.label.setFont (juce::FontOptions (12.5f, juce::Font::bold));
     addAndMakeVisible (knob.label);
     knob.attachment = std::make_unique<
         juce::AudioProcessorValueTreeState::SliderAttachment> (
@@ -135,66 +181,70 @@ void TuboAudioProcessorEditor::applyPreset (int gain, float input, float warmth)
 
 void TuboAudioProcessorEditor::paint (juce::Graphics& g)
 {
-    juce::ColourGradient body (ColoursT::bodyTop, 0.0f, 0.0f,
-                               ColoursT::body, 0.0f,
-                               static_cast<float> (getHeight()), false);
-    g.setGradientFill (body);
-    g.fillAll();
-    g.setColour (ColoursT::text);
-    g.setFont (juce::FontOptions (34.0f, juce::Font::bold));
-    g.drawText ("TUBO", 40, 14, 240, 42, juce::Justification::centredLeft);
-    g.setColour (ColoursT::muted);
-    g.setFont (juce::FontOptions (14.0f));
-    g.drawText ("Préampli tube — HSL Ultimate", 40, 54, 420, 22,
-                juce::Justification::centredLeft);
-    // Fenêtre VU crème, comme l'original
-    auto vuArea = juce::Rectangle<float> (static_cast<float> (getWidth() - 210),
-                                          18.0f, 170.0f, 58.0f);
-    g.setColour (ColoursT::vu);
-    g.fillRoundedRectangle (vuArea, 8.0f);
-    g.setColour (ColoursT::panel);
-    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
-    g.drawText ("VU", vuArea.removeFromTop (18.0f), juce::Justification::centred);
-    g.setColour (juce::Colours::red);
-    g.drawLine (vuArea.getCentreX(), vuArea.getBottom(),
-                vuArea.getCentreX() + 34.0f, vuArea.getY() + 6.0f, 2.0f);
+    hsl::paintBrushedMetal (g, getLocalBounds().toFloat(), violet, 0.0f);
+    hsl::drawPanelScrews (g, getLocalBounds().toFloat().reduced (2.0f), 14.0f);
+    hsl::paintPanel (g, switchPanel.toFloat(), plate.brighter (0.05f),
+                     plate.darker (0.08f), 12.0f);
+    hsl::paintPanel (g, knobPanel.toFloat(), plate.brighter (0.05f),
+                     plate.darker (0.08f), 12.0f);
+    hsl::paintPanel (g, presetPanel.toFloat(), plate.brighter (0.05f),
+                     plate.darker (0.08f), 12.0f);
 
-    const int gain = static_cast<int> (
-        processor.apvts.getRawParameterValue ("gain")->load());
-    const int cut = static_cast<int> (
-        processor.apvts.getRawParameterValue ("lowCut")->load());
-    for (int i = 0; i < 5; ++i)
-        gainButtons[i].setToggleState (i == gain, juce::dontSendNotification);
-    for (int i = 0; i < 3; ++i)
-        lowCutButtons[i].setToggleState (i == cut, juce::dontSendNotification);
-    rateReadout.setText ("Gain " + juce::String (40 + gain * 5) + " dB",
-                         juce::dontSendNotification);
+    hsl::drawEngravedText (g, "TUBO VOXBOX", { 40, 14, 340, 42 },
+                           juce::FontOptions (33.0f, juce::Font::bold), ink,
+                           juce::Justification::centredLeft);
+    hsl::drawEngravedText (g, "Pr\xc3\xa9" "ampli tube \xe2\x80\x94 HSL Ultimate",
+                           { 40, 54, 440, 22 }, juce::FontOptions (13.5f), muted,
+                           juce::Justification::centredLeft);
+    // section labels on the switch panel
+    g.setColour (muted);
+    g.setFont (juce::FontOptions (11.0f, juce::Font::bold));
+    g.drawText ("GAIN dB", switchPanel.getX() + 16, switchPanel.getY() + 8, 90, 16,
+                juce::Justification::centredLeft);
+    g.drawText ("LOW CUT Hz", switchPanel.getX() + 16, switchPanel.getY() + 62, 120, 16,
+                juce::Justification::centredLeft);
 }
 
 void TuboAudioProcessorEditor::resized()
 {
     auto area = getLocalBounds().reduced (24);
-    area.removeFromTop (64);
-    auto gainRow = area.removeFromTop (52);
+    auto header = area.removeFromTop (86);
+    vuMeter.setBounds (header.removeFromRight (196).withHeight (86));
+    area.removeFromTop (10);
+
+    switchPanel = area.removeFromTop (104);
+    auto sw = switchPanel.reduced (14, 8);
+    sw.removeFromTop (20);
+    auto gainRow = sw.removeFromTop (34);
+    gainRow.removeFromLeft (96);
     for (auto& b : gainButtons)
-        b.setBounds (gainRow.removeFromLeft (74).reduced (3, 6));
-    rateReadout.setBounds (gainRow.removeFromLeft (150));
-    auto cutRow = area.removeFromTop (48);
+        b.setBounds (gainRow.removeFromLeft (62).reduced (3, 2));
+    rateReadout.setBounds (gainRow.removeFromLeft (150).reduced (6, 0));
+    sw.removeFromTop (8);
+    auto cutRow = sw.removeFromTop (34);
+    cutRow.removeFromLeft (96);
     for (auto& b : lowCutButtons)
-        b.setBounds (cutRow.removeFromLeft (74).reduced (3, 6));
-    padButton.setBounds (cutRow.removeFromLeft (110).reduced (3, 6));
-    auto presetRow = area.removeFromBottom (50);
-    const int presetW = presetRow.getWidth() / 4;
-    presetVoice.setBounds (presetRow.removeFromLeft (presetW).reduced (3, 5));
-    presetClean.setBounds (presetRow.removeFromLeft (presetW).reduced (3, 5));
-    presetDrive.setBounds (presetRow.removeFromLeft (presetW).reduced (3, 5));
-    presetBass.setBounds  (presetRow.reduced (3, 5));
+        b.setBounds (cutRow.removeFromLeft (62).reduced (3, 2));
+    padButton.setBounds (cutRow.removeFromLeft (104).reduced (3, 2));
+
+    area.removeFromTop (12);
+    presetPanel = area.removeFromBottom (48);
+    area.removeFromBottom (12);
+    knobPanel = area;
+    auto knobArea = knobPanel.reduced (12, 10);
     Knob* knobs[] = { &inputKnob, &warmthKnob, &xfmrKnob, &mixKnob, &outputKnob };
-    const int knobW = area.getWidth() / 5;
+    const int knobW = knobArea.getWidth() / 5;
     for (auto* knob : knobs)
     {
-        auto cell = area.removeFromLeft (knobW);
-        knob->label.setBounds (cell.removeFromTop (22));
-        knob->slider.setBounds (cell);
+        auto cell = knobArea.removeFromLeft (knobW);
+        knob->label.setBounds (cell.removeFromTop (20));
+        knob->slider.setBounds (cell.reduced (4, 2));
     }
+
+    auto presetRow = presetPanel.reduced (10, 8);
+    const int presetW = presetRow.getWidth() / 4;
+    presetVoice.setBounds (presetRow.removeFromLeft (presetW).reduced (3, 0));
+    presetClean.setBounds (presetRow.removeFromLeft (presetW).reduced (3, 0));
+    presetDrive.setBounds (presetRow.removeFromLeft (presetW).reduced (3, 0));
+    presetBass.setBounds  (presetRow.reduced (3, 0));
 }

@@ -38,7 +38,7 @@ juce_add_plugin(Resorte
     PLUGIN_MANUFACTURER_CODE Leon
     PLUGIN_CODE             Reso
     FORMATS                 ${TAPEBRAKE_FORMATS}
-    PRODUCT_NAME            "RESORTE"
+    PRODUCT_NAME            "Resorte BX20"
     IS_SYNTH                FALSE
     NEEDS_MIDI_INPUT        FALSE
     NEEDS_MIDI_OUTPUT       FALSE

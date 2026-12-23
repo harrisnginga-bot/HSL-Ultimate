@@ -38,7 +38,7 @@ juce_add_plugin(Brigada
     PLUGIN_MANUFACTURER_CODE Leon
     PLUGIN_CODE             Brig
     FORMATS                 ${TAPEBRAKE_FORMATS}
-    PRODUCT_NAME            "BRIGADA"
+    PRODUCT_NAME            "Brigade CE-1"
     IS_SYNTH                FALSE
     NEEDS_MIDI_INPUT        FALSE
     NEEDS_MIDI_OUTPUT       FALSE

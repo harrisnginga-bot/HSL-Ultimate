@@ -38,7 +38,7 @@ juce_add_plugin(ElJefe
     PLUGIN_MANUFACTURER_CODE Leon
     PLUGIN_CODE             Jefe
     FORMATS                 ${TAPEBRAKE_FORMATS}
-    PRODUCT_NAME            "EL JEFE"
+    PRODUCT_NAME            "El Rey"
     IS_SYNTH                FALSE
     NEEDS_MIDI_INPUT        FALSE
     NEEDS_MIDI_OUTPUT       FALSE

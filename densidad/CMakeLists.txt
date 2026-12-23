@@ -38,7 +38,7 @@ juce_add_plugin(Densidad
     PLUGIN_MANUFACTURER_CODE Leon
     PLUGIN_CODE             Dens
     FORMATS                 ${TAPEBRAKE_FORMATS}
-    PRODUCT_NAME            "DENSIDAD"
+    PRODUCT_NAME            "Inflador"
     IS_SYNTH                FALSE
     NEEDS_MIDI_INPUT        FALSE
     NEEDS_MIDI_OUTPUT       FALSE

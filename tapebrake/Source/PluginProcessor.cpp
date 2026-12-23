@@ -44,7 +44,7 @@ TapeBrakeAudioProcessor::createParameterLayout()
 
     layout.add (std::make_unique<AudioParameterFloat> (
         ParameterID { ParamID::curve, 1 }, "Courbe",
-        NormalisableRange<float> (-1.0f, 1.0f, 0.001f), 0.3f));
+        NormalisableRange<float> (-1.0f, 1.0f, 0.001f), -0.67f));
 
     layout.add (std::make_unique<AudioParameterFloat> (
         ParameterID { ParamID::speed, 1 }, "Vitesse",

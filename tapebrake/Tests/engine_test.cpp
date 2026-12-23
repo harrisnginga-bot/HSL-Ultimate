@@ -146,6 +146,66 @@ int main()
     auto rDark = run (3.5);
     check (rDark.finite && rDark.peak < 1.2f, "darken + freinage long bornes");
 
+    // 8) Rampe facon Vari-Fi (curve = -0,67 -> exposant k = 0,5) :
+    //    Slow Down : rate(phase) = (1-phase)^0,5 ; la source consommee
+    //    pendant la rampe vaut 2/3 de sa duree -- c'est la signature
+    //    documentee des modes Fit To / Extend d'Avid Vari-Fi (le rendu
+    //    Extend fait 150 % de la selection, Fit To n'en joue que 2/3).
+    //    Speed Up : miroir temporel, rate(phase) = phase^0,5.
+    {
+        tapebrake::TapeStopEngine e2;
+        e2.prepare (sr, 2);
+        tapebrake::Parameters pv;
+        pv.stopTimeSec = 0.9;
+        pv.startTimeSec = 0.9;
+        pv.curve = -0.67;
+        pv.darken = 0.0;
+        pv.mix = 1.0;
+        long long m = 0;
+        auto step = [&] (int count, double* rateOut = nullptr)
+        {
+            for (int i = 0; i < count; ++i, ++m)
+            {
+                const float in = static_cast<float> (
+                    0.8 * std::sin (2.0 * M_PI * freq * static_cast<double> (m) / sr));
+                float oL = 0.0f, oR = 0.0f;
+                e2.processSample (in, in, oL, oR, pv);
+            }
+            if (rateOut != nullptr) *rateOut = e2.getCurrentRate();
+        };
+        step (static_cast<int> (sr));            // 1 s de lecture normale
+        pv.stopEngaged = true;
+        double r25 = 0, r50 = 0, r75 = 0;
+        step (static_cast<int> (0.25 * 0.9 * sr), &r25);
+        step (static_cast<int> (0.25 * 0.9 * sr), &r50);
+        step (static_cast<int> (0.25 * 0.9 * sr), &r75);
+        step (static_cast<int> (0.25 * 0.9 * sr));
+        const double lagStop = e2.getLagSamples();
+        const double expectedLag = tapebrake::TapeStopEngine::kBaseLagSamples
+                                 + (1.0 - 2.0 / 3.0) * 0.9 * sr;
+        std::printf ("varifi slow down : rate .25=%.3f .50=%.3f .75=%.3f "
+                     "lag=%.0f (attendu ~%.0f)\n", r25, r50, r75, lagStop, expectedLag);
+        check (std::abs (r25 - 0.866) < 0.06, "Vari-Fi: rate(25%) ~ sqrt(0,75)");
+        check (std::abs (r50 - 0.707) < 0.06, "Vari-Fi: rate(50%) ~ sqrt(0,50)");
+        check (std::abs (r75 - 0.500) < 0.06, "Vari-Fi: rate(75%) ~ sqrt(0,25)");
+        check (std::abs (lagStop - expectedLag) < 0.12 * expectedLag,
+               "Vari-Fi: source consommee = 2/3 de la rampe (signature Fit To)");
+        check (e2.isStopped(), "Vari-Fi: arret complet en fin de rampe");
+
+        pv.stopEngaged = false;
+        pv.resyncMode = tapebrake::ResyncMode::stayDelayed; // pas de resync parasite
+        double u25 = 0, u50 = 0;
+        step (static_cast<int> (0.25 * 0.9 * sr), &u25);
+        step (static_cast<int> (0.25 * 0.9 * sr), &u50);
+        step (static_cast<int> (0.50 * 0.9 * sr));
+        std::printf ("varifi speed up : rate .25=%.3f .50=%.3f fin=%.3f\n",
+                     u25, u50, e2.getCurrentRate());
+        check (std::abs (u25 - 0.500) < 0.06, "Vari-Fi: speed up rate(25%) ~ sqrt(0,25)");
+        check (std::abs (u50 - 0.707) < 0.06, "Vari-Fi: speed up rate(50%) ~ sqrt(0,50)");
+        check (std::abs (e2.getCurrentRate() - 1.0) < 0.01,
+               "Vari-Fi: speed up revient a 1x");
+    }
+
     std::printf (failures == 0 ? "\nTOUS LES TESTS PASSENT\n"
                                : "\n%d TEST(S) EN ECHEC\n", failures);
     return failures == 0 ? 0 : 1;

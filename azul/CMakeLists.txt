@@ -38,7 +38,7 @@ juce_add_plugin(Azul
     PLUGIN_MANUFACTURER_CODE Leon
     PLUGIN_CODE             Azul
     FORMATS                 ${TAPEBRAKE_FORMATS}
-    PRODUCT_NAME            "AZUL"
+    PRODUCT_NAME            "Azul CL-1B"
     IS_SYNTH                FALSE
     NEEDS_MIDI_INPUT        FALSE
     NEEDS_MIDI_OUTPUT       FALSE

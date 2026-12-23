@@ -1,6 +1,12 @@
 #pragma once
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
+#include "HSLKit.h"
+
+// DENSIDAD editor: Sonnox Oxford Inflator layout (vertical faders,
+// Clip 0dBr / Band Split sections, transfer curve) rebuilt with the
+// shared HSL 3D kit: brushed steel face, realistic fader caps, glass
+// meter wells. The HSL Symmetry control is integrated as a full fader.
 
 class TransferCurve final : public juce::Component
 {
@@ -20,11 +26,11 @@ class DensidadAudioProcessorEditor final : public juce::AudioProcessorEditor,
 {
 public:
     explicit DensidadAudioProcessorEditor (DensidadAudioProcessor&);
-    ~DensidadAudioProcessorEditor() override = default;
+    ~DensidadAudioProcessorEditor() override;
     void paint (juce::Graphics&) override;
     void resized() override;
 private:
-    void timerCallback() override { repaint(); }
+    void timerCallback() override;
     struct Fader
     {
         juce::Slider slider;
@@ -35,6 +41,7 @@ private:
     void applyPreset (float input, float effect, float curve, bool bandSplit);
 
     DensidadAudioProcessor& processor;
+    hsl::LookAndFeel lookAndFeel;
     TransferCurve curveDisplay;
     Fader inputFader, effectFader, curveFader, symmetryFader, outputFader;
     juce::TextButton clipButton { "Clip 0dBr" }, bandButton { "Band Split" };
@@ -42,5 +49,7 @@ private:
                      presetDrums { "Drums" }, presetMaster { "Master" };
     std::unique_ptr<juce::AudioProcessorValueTreeState::ButtonAttachment>
         clipAttachment, bandAttachment;
+    juce::Rectangle<int> curvePanel, faderPanel, presetPanel;
+    juce::Rectangle<int> inMeter, outMeter;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DensidadAudioProcessorEditor)
 };
